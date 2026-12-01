@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katie &amp; Callum's Date Nights</title>
+  <style>
+    :root {
+      --ocean: #174e67;
+      --ocean-light: #dceef0;
+      --sage: #789585;
+      --sage-light: #e7eee6;
+      --yellow: #f5cd63;
+      --ink: #203b42;
+      --paper: #fffdf6;
+      --muted: #718589;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 8% 12%, #fff8dc 0 2px, transparent 3px),
+        radial-gradient(circle at 91% 30%, #fff8dc 0 2px, transparent 3px),
+        linear-gradient(145deg, #dceef0 0%, #edf1e8 52%, #dce9df 100%);
+      background-size: 80px 80px, 110px 110px, auto;
+    }
+
+    .star {
+      position: fixed;
+      z-index: -1;
+      color: var(--yellow);
+      font-size: 24px;
+      opacity: .8;
+      pointer-events: none;
+    }
+    .star.one { top: 8%; left: 4%; }
+    .star.two { top: 18%; right: 6%; font-size: 34px; }
+    .star.three { bottom: 12%; left: 7%; font-size: 30px; }
+    .star.four { bottom: 8%; right: 9%; }
+
+    header {
+      text-align: center;
+      padding: 48px 20px 26px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ocean);
+      font-family: Georgia, serif;
+      font-size: clamp(2.2rem, 6vw, 4rem);
+      line-height: 1.1;
+    }
+
+    .subtitle { margin: 12px 0 0; color: #527078; }
+    .room-note { margin: 10px 0 0; color: var(--muted); font-size: .88rem; }
+
+    main {
+      width: min(1050px, calc(100% - 28px));
+      margin: 0 auto 50px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 15px;
+      color: white;
+      background: var(--ocean);
+      cursor: pointer;
+      transition: transform .15s, opacity .15s;
+    }
+    button:hover { transform: translateY(-1px); opacity: .92; }
+    button:disabled { opacity: .55; cursor: wait; }
+
+    .share-button { background: var(--sage); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      padding: 22px;
+      border: 1px solid rgba(23, 78, 103, .1);
+      border-radius: 20px;
+      background: rgba(255, 253, 246, .94);
+      box-shadow: 0 10px 26px rgba(37, 75, 78, .08);
+    }
+
+    .card h2 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 16px;
+      color: var(--ocean);
+      font-family: Georgia, serif;
+      font-size: 1.5rem;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    input[type="text"], input[type="date"] {
+      min-width: 0;
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid #d5e0dc;
+      border-radius: 10px;
+      color: var(--ink);
+      background: white;
+    }
+
+    .add-form button { flex-shrink: 0; }
+
+    .items {
+      display: grid;
+      gap: 8px;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      background: var(--sage-light);
+    }
+
+    .item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--sage);
+      flex: 0 0 auto;
+      cursor: pointer;
+    }
+
+    .item-label { flex: 1; overflow-wrap: anywhere; }
+    .item.done .item-label { color: var(--muted); text-decoration: line-through; }
+
+    .delete-button {
+      padding: 5px 9px;
+      color: #587176;
+      background: transparent;
+      font-size: 1.1rem;
+    }
+
+    .empty { margin: 8px 0; color: var(--muted); font-size: .92rem; }
+
+    .calendar-card { grid-column: 1 / -1; }
+
+    .calendar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .calendar-top h2 { margin: 0; }
+    .month-controls { display: flex; gap: 7px; }
+    .month-controls button { padding: 8px 12px; }
+
+    .weekdays, .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .weekday {
+      padding: 7px 2px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .78rem;
+      font-weight: bold;
+    }
+
+    .day {
+      min-height: 76px;
+      padding: 7px;
+      border: 1px solid #e4e9df;
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .day:hover, .day.selected { border-color: var(--sage); background: #f0f5ed; }
+    .day.muted-day { color: #b6c0ba; background: #fafaf6; }
+    .day.today .day-number { color: var(--ocean); font-weight: bold; }
+    .day-number { display: block; margin-bottom: 5px; font-size: .86rem; }
+
+    .event-dot {
+      display: block;
+      overflow: hidden;
+      margin-top: 3px;
+      padding: 2px 4px;
+      border-radius: 5px;
+      color: #fff;
+      background: var(--sage);
+      font-size: .68rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .event-form {
+      display: grid;
+      grid-template-columns: 1fr 180px auto;
+      gap: 8px;
+      margin: 14px 0 10px;
+    }
+
+    .selected-date-label { margin: 8px 0; color: var(--muted); font-size: .9rem; }
+    #status { min-height: 1.4em; text-align: center; color: var(--muted); font-size: .9rem; }
+
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+      .calendar-card { grid-column: auto; }
+      .event-form { grid-template-columns: 1fr; }
+      .day { min-height: 58px; padding: 5px; }
+      .event-dot { font-size: .6rem; }
+      .card { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <span class="star one">✦</span>
+  <span class="star two">✦</span>
+  <span class="star three">✦</span>
+  <span class="star four">✦</span>
+
+  <header>
+    <h1>Katie &amp; Callum's<br />Date Nights</h1>
+    <p class="subtitle">Little plans, lovely memories, and things to look forward to ✨</p>
+    <p class="room-note">Your list updates live for both of you when you use the same link.</p>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <button class="share-button" id="shareButton">🔗 Copy our shared link</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>🎬 Movies to watch</h2>
+        <form class="add-form" data-category="movies">
+          <input type="text" placeholder="Add a movie..." maxlength="120" required />
+          <button type="submit">Add</button>
+        </form>
+        <div class="items" id="movies"></div>
+      </section>
+
+      <section class="card">
+        <h2>🎮 Games to play</h2>
+        <form class="add-form" data-category="games">
+          <input type="text" placeholder="Add a game..." maxlength="120" required />
+          <button type="submit">Add</button>
+        </form>
+        <div class="items" id="games"></div>
+      </section>
+
+      <section class="card">
+        <h2>💡 Date ideas</h2>
+        <form class="add-form" data-category="ideas">
+          <input type="text" placeholder="Add a date idea..." maxlength="120" required />
+          <button type="submit">Add</button>
+        </form>
+        <div class="items" id="ideas"></div>
+      </section>
+
+      <section class="card calendar-card">
+        <div class="calendar-top">
+          <h2>📅 Our calendar</h2>
+          <div class="month-controls">
+            <button type="button" id="previousMonth" aria-label="Previous month">‹</button>
+            <button type="button" id="nextMonth" aria-label="Next month">›</button>
+          </div>
+        </div>
+
+        <div class="weekdays">
+          <div class="weekday">Sun</div><div class="weekday">Mon</div>
+          <div class="weekday">Tue</div><div class="weekday">Wed</div>
+          <div class="weekday">Thu</div><div class="weekday">Fri</div>
+          <div class="weekday">Sat</div>
+        </div>
+        <div class="calendar-grid" id="calendar"></div>
+
+        <p class="selected-date-label" id="selectedDateLabel"></p>
+        <form class="event-form" id="eventForm">
+          <input type="text" id="eventName" placeholder="Add an event for this date..." maxlength="120" required />
+          <input type="date" id="eventDate" required />
+          <button type="submit">Add event</button>
+        </form>
+        <div class="items" id="eventsForDay"></div>
+      </section>
+    </div>
+
+    <p id="status" role="status">Connecting…</p>
+  </main>
+
+  <script type="module">
+    // Replace these values with your Firebase project's web app config.
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot,
+      query, serverTimestamp, updateDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const statusEl = document.getElementById("status");
+    const roomId = getOrCreateRoomId();
+    const roomItems = collection(getFirestore(initializeApp(firebaseConfig)), "dateNightRooms", roomId, "items");
+    let allItems = [];
+    let visibleMonth = new Date();
+    visibleMonth.setDate(1);
+    let selectedDate = dateString(new Date());
+
+    function getOrCreateRoomId() {
+      let id = location.hash.slice(1);
+      if (!id) {
+        id = crypto.randomUUID();
+        location.hash = id;
+      }
+      return id;
+    }
+
+    function dateString(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function escapeId(value) {
+      return value.replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    async function addItem(category, text, date = "") {
+      await addDoc(roomItems, {
+        category,
+        text: text.trim(),
+        date,
+        done: false,
+        createdAt: serverTimestamp()
+      });
+    }
+
+    function renderList(category, elementId) {
+      const container = document.getElementById(elementId);
+      container.replaceChildren();
+      const items = allItems.filter(item => item.category === category);
+
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "Nothing here yet — add something fun!";
+        container.append(empty);
+        return;
+      }
+
+      items.forEach(item => container.append(createItemRow(item)));
+    }
+
+    function createItemRow(item) {
+      const row = document.createElement("div");
+      row.className = `item${item.done ? " done" : ""}`;
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = Boolean(item.done);
+      checkbox.setAttribute("aria-label", `Mark ${item.text} as ${item.done ? "not done" : "done"}`);
+      checkbox.addEventListener("change", () => updateDoc(doc(roomItems, item.id), { done: checkbox.checked }));
+
+      const label = document.createElement("span");
+      label.className = "item-label";
+      label.textContent = item.text;
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "delete-button";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", `Delete ${item.text}`);
+      remove.addEventListener("click", () => deleteDoc(doc(roomItems, item.id)));
+
+      row.append(checkbox, label, remove);
+      return row;
+    }
+
+    function renderCalendar() {
+      const calendar = document.getElementById("calendar");
+      calendar.replaceChildren();
+
+      const year = visibleMonth.getFullYear();
+      const month = visibleMonth.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const start = new Date(year, month, 1 - firstDay);
+      document.querySelector(".calendar-top h2").textContent =
+        `📅 ${visibleMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`;
+
+      for (let i = 0; i < 42; i++) {
+        const date = new Date(start);
+        date.setDate(start.getDate() + i);
+        const key = dateString(date);
+        const day = document.createElement("button");
+        day.type = "button";
+        day.className = "day";
+        if (date.getMonth() !== month) day.classList.add("muted-day");
+        if (key === selectedDate) day.classList.add("selected");
+        if (key === dateString(new Date())) day.classList.add("today");
+
+        const number = document.createElement("span");
+        number.className = "day-number";
+        number.textContent = date.getDate();
+        day.append(number);
+
+        allItems
+          .filter(item => item.category === "event" && item.date === key)
+          .slice(0, 2)
+          .forEach(event => {
+            const dot = document.createElement("span");
+            dot.className = "event-dot";
+            dot.textContent = event.text;
+            day.append(dot);
+          });
+
+        day.addEventListener("click", () => {
+          selectedDate = key;
+          document.getElementById("eventDate").value = key;
+          renderCalendar();
+          renderEventsForDay();
+        });
+        calendar.append(day);
+      }
+    }
+
+    function renderEventsForDay() {
+      const date = new Date(`${selectedDate}T12:00:00`);
+      document.getElementById("selectedDateLabel").textContent =
+        `Events for ${date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`;
+      const container = document.getElementById("eventsForDay");
+      container.replaceChildren();
+
+      const events = allItems.filter(item => item.category === "event" && item.date === selectedDate);
+      if (!events.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No events planned for this day yet.";
+        container.append(empty);
+        return;
+      }
+      events.forEach(event => container.append(createItemRow(event)));
+    }
+
+    document.querySelectorAll(".add-form").forEach(form => {
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const input = form.querySelector("input");
+        const button = form.querySelector("button");
+        const text = input.value.trim();
+        if (!text) return;
+        button.disabled = true;
+        try {
+          await addItem(form.dataset.category, text);
+          input.value = "";
+        } catch (error) {
+          statusEl.textContent = `Couldn't add that yet: ${error.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+
+    document.getElementById("eventDate").value = selectedDate;
+    document.getElementById("eventDate").addEventListener("change", event => {
+      selectedDate = event.target.value || dateString(new Date());
+      const chosen = new Date(`${selectedDate}T12:00:00`);
+      visibleMonth = new Date(chosen.getFullYear(), chosen.getMonth(), 1);
+      renderCalendar();
+      renderEventsForDay();
+    });
+
+    document.getElementById("eventForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const name = document.getElementById("eventName");
+      const date = document.getElementById("eventDate");
+      if (!name.value.trim() || !date.value) return;
+      try {
+        await addItem("event", name.value, date.value);
+        name.value = "";
+      } catch (error) {
+        statusEl.textContent = `Couldn't add that yet: ${error.message}`;
+      }
+    });
+
+    document.getElementById("previousMonth").addEventListener("click", () => {
+      visibleMonth.setMonth(visibleMonth.getMonth() - 1);
+      renderCalendar();
+    });
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      visibleMonth.setMonth(visibleMonth.getMonth() + 1);
+      renderCalendar();
+    });
+
+    document.getElementById("shareButton").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        statusEl.textContent = "Shared link copied — send it to your date-night co-planner!";
+      } catch {
+        statusEl.textContent = `Copy this link to share your room: ${location.href}`;
+      }
+    });
+
+    try {
+      const auth = getAuth();
+      await signInAnonymously(auth);
+      onSnapshot(query(roomItems), snapshot => {
+        allItems = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        ["movies", "games", "ideas"].forEach(category => renderList(category, category));
+        renderCalendar();
+        renderEventsForDay();
+        statusEl.textContent = "Connected — your changes sync live ✨";
+      }, error => {
+        statusEl.textContent = `Sync error: ${error.message}`;
+      });
+    } catch (error) {
+      statusEl.textContent = `Firebase setup needed: ${error.message}`;
+    }
+  </script>
+</body>
+</html>
